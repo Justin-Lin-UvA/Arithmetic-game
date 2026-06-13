@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arithmetic Game</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: #16213e;
+      border-bottom: 1px solid #0f3460;
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #e94560;
+      letter-spacing: 1px;
+    }
+
+    #timer {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #a8dadc;
+      min-width: 55px;
+      text-align: center;
+    }
+
+    #btn-end {
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #btn-end:hover { background: #c73652; }
+
+    /* ── Main game area ── */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 20px;
+      gap: 32px;
+    }
+
+    /* score pill */
+    #score-strip {
+      display: flex;
+      gap: 20px;
+      font-size: 0.9rem;
+      color: #a8dadc;
+    }
+    #score-strip span { font-weight: 700; }
+    .correct-count { color: #4ade80; }
+    .wrong-count   { color: #f87171; }
+
+    /* problem card */
+    #problem-card {
+      background: #16213e;
+      border: 1px solid #0f3460;
+      border-radius: 18px;
+      padding: 36px 48px;
+      text-align: center;
+      min-width: 280px;
+      max-width: 420px;
+      width: 100%;
+    }
+
+    #problem-type {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #6e7f9e;
+      margin-bottom: 16px;
+    }
+
+    #problem-text {
+      font-size: 2.8rem;
+      font-weight: 700;
+      color: #eee;
+      letter-spacing: 1px;
+      margin-bottom: 24px;
+      line-height: 1.2;
+    }
+
+    #answer-area {
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #answer-display {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #e94560;
+      display: none;
+    }
+
+    /* ── Buttons ── */
+    .btn-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 34px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    button:active { transform: scale(0.96); }
+
+    #btn-show {
+      background: #0f3460;
+      color: #a8dadc;
+      border: 1px solid #1a5276;
+      font-size: 1.1rem;
+      padding: 16px 48px;
+    }
+    #btn-show:hover { background: #1a5276; }
+
+    #btn-right {
+      background: #22c55e;
+      color: #fff;
+      display: none;
+    }
+    #btn-right:hover { background: #16a34a; }
+
+    #btn-wrong {
+      background: #ef4444;
+      color: #fff;
+      display: none;
+    }
+    #btn-wrong:hover { background: #dc2626; }
+
+    /* ── Stats overlay ── */
+    #stats-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #stats-overlay.active { display: flex; }
+
+    #stats-box {
+      background: #16213e;
+      border: 1px solid #0f3460;
+      border-radius: 20px;
+      padding: 30px 28px;
+      max-width: 460px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    #stats-box h2 {
+      text-align: center;
+      font-size: 1.4rem;
+      color: #e94560;
+      margin-bottom: 6px;
+    }
+
+    #stats-time {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #6e7f9e;
+      margin-bottom: 22px;
+    }
+
+    .stat-section {
+      margin-bottom: 18px;
+    }
+
+    .stat-section h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #6e7f9e;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #0f3460;
+      padding-bottom: 6px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      font-size: 0.95rem;
+    }
+
+    .stat-label { color: #a8dadc; }
+    .stat-val { font-weight: 700; }
+    .green { color: #4ade80; }
+    .red   { color: #f87171; }
+
+    .big-total {
+      text-align: center;
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: #eee;
+      margin: 8px 0 4px;
+    }
+
+    .accuracy {
+      text-align: center;
+      font-size: 1rem;
+      color: #a8dadc;
+      margin-bottom: 18px;
+    }
+
+    #btn-restart {
+      display: block;
+      width: 100%;
+      background: #e94560;
+      color: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    #btn-restart:hover { background: #c73652; }
+
+    /* ── Start screen ── */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      background: #1a1a2e;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 30px 20px;
+    }
+
+    #start-screen h2 {
+      font-size: 1.8rem;
+      color: #e94560;
+      text-align: center;
+    }
+
+    .option-group {
+      background: #16213e;
+      border: 1px solid #0f3460;
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .option-group h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #6e7f9e;
+      margin-bottom: 14px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #e94560;
+      cursor: pointer;
+    }
+
+    .checkbox-row label {
+      font-size: 0.95rem;
+      color: #eee;
+      cursor: pointer;
+    }
+
+    #btn-start {
+      background: #e94560;
+      color: #fff;
+      border-radius: 14px;
+      padding: 16px 60px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+    #btn-start:hover { background: #c73652; }
+
+    .warning {
+      color: #f87171;
+      font-size: 0.85rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Start screen ── -->
+<div id="start-screen">
+  <h2>Arithmetic Game</h2>
+  <div class="option-group">
+    <h3>Problem Types</h3>
+    <div class="checkbox-row">
+      <input type="checkbox" id="chk-add" checked />
+      <label for="chk-add">Addition (2–100 + 2–100)</label>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="chk-sub" checked />
+      <label for="chk-sub">Subtraction (reverse of addition)</label>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="chk-mul" checked />
+      <label for="chk-mul">Multiplication (2–12 × 2–100)</label>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="chk-div" checked />
+      <label for="chk-div">Division (reverse of multiplication)</label>
+    </div>
+  </div>
+  <p class="warning" id="start-warning">Select at least one problem type.</p>
+  <button id="btn-start">Start</button>
+</div>
+
+<!-- ── Header ── -->
+<header>
+  <h1>Arithmetic</h1>
+  <div id="timer">0:00</div>
+  <button id="btn-end">End</button>
+</header>
+
+<!-- ── Game ── -->
+<main>
+  <div id="score-strip">
+    <div>Total: <span id="total-count">0</span></div>
+    <div class="correct-count">✓ <span id="correct-count">0</span></div>
+    <div class="wrong-count">✗ <span id="wrong-count">0</span></div>
+  </div>
+
+  <div id="problem-card">
+    <div id="problem-type"></div>
+    <div id="problem-text"></div>
+    <div id="answer-area">
+      <div id="answer-display"></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button id="btn-show">Show</button>
+  </div>
+  <div class="btn-row">
+    <button id="btn-wrong">✗ Wrong</button>
+    <button id="btn-right">✓ Right</button>
+  </div>
+</main>
+
+<!-- ── Stats overlay ── -->
+<div id="stats-overlay">
+  <div id="stats-box">
+    <h2>Session Results</h2>
+    <div id="stats-time"></div>
+
+    <div class="big-total" id="stats-total">0</div>
+    <div class="accuracy" id="stats-accuracy"></div>
+
+    <div class="stat-section">
+      <h3>Correct ✓</h3>
+      <div class="stat-row"><span class="stat-label">Addition</span>      <span class="stat-val green" id="s-add-r">0</span></div>
+      <div class="stat-row"><span class="stat-label">Subtraction</span>   <span class="stat-val green" id="s-sub-r">0</span></div>
+      <div class="stat-row"><span class="stat-label">Multiplication</span><span class="stat-val green" id="s-mul-r">0</span></div>
+      <div class="stat-row"><span class="stat-label">Division</span>       <span class="stat-val green" id="s-div-r">0</span></div>
+    </div>
+
+    <div class="stat-section">
+      <h3>Wrong ✗</h3>
+      <div class="stat-row"><span class="stat-label">Addition</span>      <span class="stat-val red" id="s-add-w">0</span></div>
+      <div class="stat-row"><span class="stat-label">Subtraction</span>   <span class="stat-val red" id="s-sub-w">0</span></div>
+      <div class="stat-row"><span class="stat-label">Multiplication</span><span class="stat-val red" id="s-mul-w">0</span></div>
+      <div class="stat-row"><span class="stat-label">Division</span>       <span class="stat-val red" id="s-div-w">0</span></div>
+    </div>
+
+    <button id="btn-restart">Play Again</button>
+  </div>
+</div>
+
+<script>
+  // ── State ──
+  const stats = {
+    add:  { right: 0, wrong: 0 },
+    sub:  { right: 0, wrong: 0 },
+    mul:  { right: 0, wrong: 0 },
+    div:  { right: 0, wrong: 0 },
+  };
+  let currentType = '';
+  let currentAnswer = 0;
+  let timerInterval = null;
+  let secondsElapsed = 0;
+  let enabledTypes = [];
+
+  // ── Helpers ──
+  function rand(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function generateProblem() {
+    const type = enabledTypes[Math.floor(Math.random() * enabledTypes.length)];
+    currentType = type;
+
+    let problemText = '';
+    let typeLabel = '';
+
+    if (type === 'add') {
+      const a = rand(2, 100), b = rand(2, 100);
+      currentAnswer = a + b;
+      problemText = `${a} + ${b} = ?`;
+      typeLabel = 'Addition';
+    } else if (type === 'sub') {
+      // generate a valid addition then reverse it
+      const a = rand(2, 100), b = rand(2, 100);
+      const total = a + b;
+      // randomly ask total - a = ? or total - b = ?
+      if (Math.random() < 0.5) {
+        currentAnswer = b;
+        problemText = `${total} − ${a} = ?`;
+      } else {
+        currentAnswer = a;
+        problemText = `${total} − ${b} = ?`;
+      }
+      typeLabel = 'Subtraction';
+    } else if (type === 'mul') {
+      const a = rand(2, 12), b = rand(2, 100);
+      currentAnswer = a * b;
+      problemText = `${a} × ${b} = ?`;
+      typeLabel = 'Multiplication';
+    } else if (type === 'div') {
+      const a = rand(2, 12), b = rand(2, 100);
+      const product = a * b;
+      if (Math.random() < 0.5) {
+        currentAnswer = b;
+        problemText = `${product} ÷ ${a} = ?`;
+      } else {
+        currentAnswer = a;
+        problemText = `${product} ÷ ${b} = ?`;
+      }
+      typeLabel = 'Division';
+    }
+
+    document.getElementById('problem-type').textContent = typeLabel;
+    document.getElementById('problem-text').textContent = problemText;
+    document.getElementById('answer-display').style.display = 'none';
+    document.getElementById('answer-display').textContent = '';
+    document.getElementById('btn-show').style.display = '';
+    document.getElementById('btn-right').style.display = 'none';
+    document.getElementById('btn-wrong').style.display = 'none';
+  }
+
+  function updateScoreStrip() {
+    const total = Object.values(stats).reduce((s, v) => s + v.right + v.wrong, 0);
+    const correct = Object.values(stats).reduce((s, v) => s + v.right, 0);
+    const wrong = total - correct;
+    document.getElementById('total-count').textContent = total;
+    document.getElementById('correct-count').textContent = correct;
+    document.getElementById('wrong-count').textContent = wrong;
+  }
+
+  function formatTime(s) {
+    const m = Math.floor(s / 60).toString();
+    const sec = (s % 60).toString().padStart(2, '0');
+    return `${m}:${sec}`;
+  }
+
+  function startTimer() {
+    secondsElapsed = 0;
+    document.getElementById('timer').textContent = '0:00';
+    timerInterval = setInterval(() => {
+      secondsElapsed++;
+      document.getElementById('timer').textContent = formatTime(secondsElapsed);
+    }, 1000);
+  }
+
+  function showStats() {
+    clearInterval(timerInterval);
+
+    const total = Object.values(stats).reduce((s, v) => s + v.right + v.wrong, 0);
+    const correct = Object.values(stats).reduce((s, v) => s + v.right, 0);
+    const pct = total ? Math.round(correct / total * 100) : 0;
+
+    document.getElementById('stats-total').textContent = total + ' problems';
+    document.getElementById('stats-accuracy').textContent = `${correct} correct — ${pct}% accuracy`;
+    document.getElementById('stats-time').textContent = `Time: ${formatTime(secondsElapsed)}`;
+
+    ['add','sub','mul','div'].forEach(t => {
+      document.getElementById(`s-${t}-r`).textContent = stats[t].right;
+      document.getElementById(`s-${t}-w`).textContent = stats[t].wrong;
+    });
+
+    document.getElementById('stats-overlay').classList.add('active');
+  }
+
+  function resetStats() {
+    ['add','sub','mul','div'].forEach(t => { stats[t].right = 0; stats[t].wrong = 0; });
+    updateScoreStrip();
+  }
+
+  function startGame() {
+    const checks = ['add','sub','mul','div'].map(t => ({
+      t, on: document.getElementById(`chk-${t}`).checked
+    }));
+    enabledTypes = checks.filter(c => c.on).map(c => c.t);
+
+    if (enabledTypes.length === 0) {
+      document.getElementById('start-warning').style.display = 'block';
+      return;
+    }
+
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('stats-overlay').classList.remove('active');
+    resetStats();
+    startTimer();
+    generateProblem();
+  }
+
+  // ── Event listeners ──
+  document.getElementById('btn-start').addEventListener('click', startGame);
+
+  document.getElementById('btn-show').addEventListener('click', () => {
+    document.getElementById('answer-display').textContent = currentAnswer;
+    document.getElementById('answer-display').style.display = 'block';
+    document.getElementById('btn-show').style.display = 'none';
+    document.getElementById('btn-right').style.display = '';
+    document.getElementById('btn-wrong').style.display = '';
+  });
+
+  document.getElementById('btn-right').addEventListener('click', () => {
+    stats[currentType].right++;
+    updateScoreStrip();
+    generateProblem();
+  });
+
+  document.getElementById('btn-wrong').addEventListener('click', () => {
+    stats[currentType].wrong++;
+    updateScoreStrip();
+    generateProblem();
+  });
+
+  document.getElementById('btn-end').addEventListener('click', showStats);
+
+  document.getElementById('btn-restart').addEventListener('click', () => {
+    document.getElementById('stats-overlay').classList.remove('active');
+    document.getElementById('start-screen').style.display = 'flex';
+  });
+</script>
+</body>
+</html>
